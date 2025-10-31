@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>కథాసాగర్ - తెలుగు కథ జనరేటర్</title>
+    <style>
+        /* Basic Styling */
+        body { font-family: 'Noto Sans Telugu', sans-serif; line-height: 1.6; margin: 20px; background-color: #f4ffec; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h1 { color: #5a2e9b; text-align: center; font-size: 2em; }
+        h3 { color: #007bff; border-bottom: 2px solid #007bff; padding-bottom: 5px; margin-top: 30px; font-weight: bold; }
+        .content-section { white-space: pre-wrap; margin-bottom: 15px; background: #fafaff; padding: 18px; border-left: 5px solid #ffcc00; border-radius: 4px; }
+        #controls { margin-bottom: 30px; padding: 20px; border: 1px solid #cceeff; border-radius: 8px; text-align: center; background: #e6f7ff; }
+        button { padding: 12px 25px; background-color: #4CAF50; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1.1em; margin-left: 10px; transition: background-color 0.3s; }
+        button:hover { background-color: #45a049; }
+        #loading { text-align: center; font-size: 1.2em; color: #007bff; display: none; padding: 20px; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 కథాసాగర్: పిల్లల కోసం తెలుగు కథ</h1>
+
+        <div id="controls">
+            <label for="childAge" style="display: block; margin-bottom: 15px; font-size: 1.1em; font-weight: bold;">
+                మీరు ఎంచుకునే పిల్లల వయస్సు (Child's Age):
+            </label>
+            <input type="number" id="childAge" value="9" min="3" max="15" style="padding: 10px; width: 80px; text-align: center; font-size: 1.2em; border: 1px solid #ccc; border-radius: 4px;">
+            
+            <button onclick="fetchStory()">
+                కథ సృష్టించండి (Generate Story)
+            </button>
+        </div>
+
+        <div id="loading">... కథ సృష్టి జరుగుతోంది (Story generation in progress) ...</div>
+        <div id="error-message" style="color: darkred; text-align: center; display: none; padding: 15px; border: 1px solid darkred; background: #fff0f0; border-radius: 4px;"></div>
+
+        <div id="story-content" style="display: none;">
+            
+            <h3>📖 కథ (Story)</h3>
+            <div id="katha-text" class="content-section"></div>
+
+            <h3>📜 పద్యం (Classical Verse)</h3>
+            <div id="padyam-text" class="content-section"></div>
+            
+            <h3>✍️ కవిత్వం (Modern Poem)</h3>
+            <div id="kavitvam-text" class="content-section"></div>
+
+            <h3>🤔 ఈ కథలోని నీతి ఏమిటి? (Moral)</h3>
+            <div id="neethi-text" class="content-section" style="font-weight: bold; background: #e6ffe6; border-left-color: #4CAF50; font-size: 1.1em;"></div>
+            
+        </div>
+    </div>
+
+    <script>
+        async function fetchStory() {
+            const age = document.getElementById('childAge').value;
+            // Input validation
+            if (!age || age < 3 || age > 15) {
+                alert("దయచేసి 3 నుండి 15 మధ్య వయస్సును నమోదు చేయండి. (Please enter an age between 3 and 15.)");
+                return;
+            }
+            
+            const loadingElement = document.getElementById('loading');
+            const contentElement = document.getElementById('story-content');
+            const errorElement = document.getElementById('error-message');
+            
+            // UI state: Show loading, hide previous results
+            loadingElement.style.display = 'block';
+            contentElement.style.display = 'none';
+            errorElement.style.display = 'none';
+
+            try {
+                // Call the Flask API endpoint with the age parameter
+                const apiUrl = `/api/generate?age=${age}`; 
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Success: Populate the elements
+                    document.getElementById('katha-text').innerText = data.katha;
+                    document.getElementById('padyam-text').innerText = data.padyam;
+                    document.getElementById('kavitvam-text').innerText = data.kavitvam;
+                    document.getElementById('neethi-text').innerText = data.neethi;
+
+                    // Final UI state: Show content
+                    loadingElement.style.display = 'none';
+                    contentElement.style.display = 'block';
+                } else {
+                    // API returned an error (e.g., 500 status)
+                    errorElement.innerText = 'Story Generation Error: ' + (data.details || 'An unexpected server error occurred.');
+                    loadingElement.style.display = 'none';
+                    errorElement.style.display = 'block';
+                }
+            } catch (error) {
+                // Network failure (server not running)
+                errorElement.innerText = 'Network Error: Could not connect to the story generator server. Is the Flask app running?';
+                loadingElement.style.display = 'none';
+                errorElement.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
